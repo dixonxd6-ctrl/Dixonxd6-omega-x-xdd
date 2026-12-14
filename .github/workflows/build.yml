@@ -14,7 +14,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -23,12 +22,12 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: '21'
 
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: '3.x'
 
       - name: Instalar dependencias de generacion
         run: python -m pip install --upgrade pip Pillow
@@ -36,7 +35,7 @@ jobs:
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.12.1"
+          gradle-version: '8.12.1'
 
       - name: Extraer proyecto ZIP
         shell: bash
@@ -48,23 +47,20 @@ jobs:
           BUILD_FILE=$(find extracted -name build.gradle -not -path '*/.gradle/*' | head -n 1)
           test -n "$BUILD_FILE" || { echo "No se encontro build.gradle"; exit 1; }
           PROJECT_DIR=$(dirname "$BUILD_FILE")
-          rsync -a --exclude='.git' --exclude='.github/workflows/build.yml' "$PROJECT_DIR/" ./
+          rsync -a --exclude='.git' "$PROJECT_DIR/" ./
+          rm -rf extracted
 
-      - name: Generar y verificar recursos
-        shell: bash
-        run: |
-          if [ -f tools/gen/generate.py ]; then
-            python3 tools/gen/generate.py
-          fi
-          if [ -f tools/verify_generated.py ]; then
-            python3 tools/verify_generated.py
-          fi
-          if [ -f tools/verify_security.py ]; then
-            python3 tools/verify_security.py
-          fi
-          if [ -f tools/final_audit.py ]; then
-            python3 tools/final_audit.py
-          fi
+      - name: Generar recursos
+        run: python3 tools/gen/generate.py
+
+      - name: Verificar recursos
+        run: python3 tools/verify_generated.py
+
+      - name: Verificar seguridad
+        run: python3 tools/verify_security.py
+
+      - name: Auditoria final
+        run: python3 tools/final_audit.py
 
       - name: Compilar mod
         shell: bash
